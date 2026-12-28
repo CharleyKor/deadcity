@@ -315,8 +315,19 @@ if(h2<C.tree)pine(g,x,y,true)
 else if(h>1-C.car)car(g,x,y,'#5a6a7a',h2<.5,true);
 else if(h2>1-C.rock)rock(g,x,y,'#6a7078',true)}
 const TF={city,farm,snow:snowT};
-function ground(g,w,h,C,cx,cy,t){const T=56,fn=TF[C.b]||(C.sub=='station'?station:moon),x0=Math.floor(cx/T),y0=Math.floor(cy/T);
-for(let ty=y0;ty<=y0+Math.ceil(h/T)+1;ty++)for(let tx=x0;tx<=x0+Math.ceil(w/T)+1;tx++){fn(g,tx*T-cx,ty*T-cy,tx,ty,C,T,t);gdet(g,tx*T-cx,ty*T-cy,tx,ty,C,T)}}
+/* The ground is baked into 4x4-tile chunks once and reused; only animated tiles are repainted each frame. */
+const GN=4,GW=GN*56,GMAX=160,GC=new Map();let GCC=null;
+function bakeG(C,ax,ay){const T=56,fn=TF[C.b]||(C.sub=='station'?station:moon),k=document.createElement('canvas');k.width=k.height=GW/PX;const g=k.getContext('2d');g.imageSmoothingEnabled=false;g.setTransform(1/PX,0,0,1/PX,0,0);
+for(let j=-1;j<=GN;j++)for(let i=-1;i<=GN;i++){const tx=ax*GN+i,ty=ay*GN+j;fn(g,i*T,j*T,tx,ty,C,T,0);gdet(g,i*T,j*T,tx,ty,C,T)}
+GC.set(ax+','+ay,k);if(GC.size>GMAX)GC.delete(GC.keys().next().value);return k}
+function tileAnim(C,tx,ty){const mx=mod(tx,C.rx),my=mod(ty,C.ry);if(C.sub=='station')return mx==0||my==0;if(C.b!='farm'||!mx||!my)return false;
+const bk=H3(Math.floor(tx/C.rx),Math.floor(ty/C.ry),C.seed,3),in1=mx>1&&mx<C.rx-1&&my>1&&my<C.ry-1;if((bk<C.field&&in1)||bk<C.field||bk>=C.field+C.pond)return false;return Math.hypot((mx-C.rx/2)/(C.rx/2-1),(my-C.ry/2)/(C.ry/2-1))<.95}
+function ground(g,w,h,C,cx,cy,t){if(GCC!==C){GC.clear();GCC=C}
+const ax0=Math.floor(cx/GW),ay0=Math.floor(cy/GW),ax1=Math.floor((cx+w+PX)/GW),ay1=Math.floor((cy+h+PX)/GW);
+for(let ay=ay0;ay<=ay1;ay++)for(let ax=ax0;ax<=ax1;ax++){const key=ax+','+ay;let k=GC.get(key);if(k){GC.delete(key);GC.set(key,k)}else k=bakeG(C,ax,ay);g.drawImage(k,ax*GW-cx,ay*GW-cy,GW,GW)}
+/* bake one chunk per frame just outside the view so walking never bakes a whole row at once */
+pre:for(let ay=ay0-1;ay<=ay1+1;ay++)for(let ax=ax0-1;ax<=ax1+1;ax++)if(!GC.has(ax+','+ay)){bakeG(C,ax,ay);break pre}
+if(C.b=='farm'||C.sub=='station'){const T=56,fn=TF[C.b]||station,x0=Math.floor(cx/T),y0=Math.floor(cy/T);for(let ty=y0;ty<=y0+Math.ceil(h/T)+1;ty++)for(let tx=x0;tx<=x0+Math.ceil(w/T)+1;tx++)if(tileAnim(C,tx,ty)){fn(g,tx*T-cx,ty*T-cy,tx,ty,C,T,t);gdet(g,tx*T-cx,ty*T-cy,tx,ty,C,T)}}}
 
 /* ---------- weather and light ---------- */
 function mkW(C,w,h){if(!C)return[];const n={비:140,눈:100,눈보라:150,반딧불:30,'우주 먼지':80,유성우:5,연기:26,안개:8,'정전 깜빡임':40}[C.weather]||0;return Array.from({length:n},()=>({x:R()*w,y:R()*h,s:R(),p:R()*6.28,l:C.weather=='유성우'?R()*-200:0}))}
@@ -476,7 +487,7 @@ case'win':[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,f,.22,'tr
 /* ---------- dynamic lighting ----------
    A quarter-resolution light map (ambient colour + additive lights) is multiplied over the
    world layer, then added back faintly as glow. Lights are {x,y,r,c:'r,g,b',a} in world units. */
-const LM=document.createElement('canvas'),LMC=LM.getContext('2d'),LQ=2,LSP=new Map(),LMAX=110;let LL=[];
+const LM=document.createElement('canvas'),LMC=LM.getContext('2d'),LA=document.createElement('canvas'),LAC=LA.getContext('2d'),LQ=2,LSP=new Map(),LMAX=80;let LL=[];
 const isNight=C=>C.time=='밤'||C.time=='궤도 밤';
 const AMB={'밤':[72,80,126],'궤도 밤':[74,76,126],'해질녘':[196,140,122],'궤도 낮':[196,198,226]};
 /* the survivor's own light: softer on snow (bright ground) and warm at dusk */
@@ -485,6 +496,7 @@ function lampK(C){return isNight(C)?1:C.time=='해질녘'?.7:0}
 function lSpr(col){let k=LSP.get(col);if(k)return k;k=document.createElement('canvas');k.width=k.height=96;const g=k.getContext('2d'),d=g.createImageData(96,96),q=col.split(',').map(Number);
 for(let y=0;y<96;y++)for(let x=0;x<96;x++){const r=Math.hypot(x-47.5,y-47.5)/48,v=r>=1?0:Math.pow(1-r,1.35),i=(y*96+x)*4;d.data[i]=q[0];d.data[i+1]=q[1];d.data[i+2]=q[2];d.data[i+3]=Math.round(v*9)/9*255}
 g.putImageData(d,0,0);LSP.set(col,k);return k}
+setTimeout(()=>['214,206,196','150,146,146','255,130,80','255,206,120','255,120,40','255,180,90','255,186,100','150,190,255','255,214,130','255,190,110','255,110,70','160,130,255','255,130,50','255,140,50','255,240,180','255,150,70','255,70,40','130,205,255','130,200,255','255,120,60','255,232,190','255,60,45','255,150,60','255,214,110','255,70,50','190,255,200','140,220,50','150,230,60','255,80,45','255,140,60','255,210,74','255,176,96','95,224,255'].forEach(lSpr),0);
 const HXC={};function hx(h){return HXC[h]||(HXC[h]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(','))}
 function lit(x,y,r,c,a){LL.push({x,y,r,c,a:a===undefined?1:a})}
 /* fixed lights that belong to map tiles; must match the placement rules in city/farm/snowT/station/moon */
@@ -522,10 +534,13 @@ for(const b of s.B)lit(b.x,b.y-14,b.orb?74:46,hx(b.col),b.orb?.75:.55)}
 /* multiply the light map over the current world layer (call between pxBegin(false) and pxEnd) */
 function applyLight(C,cx,cy){const B=LB,w=Math.ceil(B.width/LQ),h=Math.ceil(B.height/LQ),u=PX*LQ,a=AMB[C.time],dark=!!lampK(C);
 if(LM.width!==w||LM.height!==h){LM.width=w;LM.height=h}const g=LMC;g.imageSmoothingEnabled=false;
-let n=0;const put=k=>{n=0;g.globalCompositeOperation='lighter';for(let i=LL.length-1;i>=0&&n<LMAX;i--){const l=LL[i],x=(l.x-cx)/u,y=(l.y-cy)/u,r=l.r/u,ry=r*.8;if(l.a<=0||x+r<0||y+ry<0||x-r>w||y-ry>h)continue;n++;g.globalAlpha=Math.min(1,l.a*k);g.drawImage(lSpr(l.c),Math.round(x-r),Math.round(y-ry),Math.round(r*2),Math.round(ry*2))}g.globalAlpha=1;g.globalCompositeOperation='source-over'};
+let n=0;g.fillStyle='#000';g.fillRect(0,0,w,h);g.globalCompositeOperation='lighter';
+for(let i=0;i<LL.length&&n<LMAX;i++){const l=LL[i],x=(l.x-cx)/u,y=(l.y-cy)/u,r=l.r/u,ry=r*.8;if(l.a<=0||x+r<0||y+ry<0||x-r>w||y-ry>h)continue;n++;g.globalAlpha=Math.min(1,l.a);g.drawImage(lSpr(l.c),Math.round(x-r),Math.round(y-ry),Math.round(r*2),Math.round(ry*2))}
+g.globalAlpha=1;g.globalCompositeOperation='source-over';if(!a&&!n)return;
 c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.imageSmoothingEnabled=false;
-if(a){g.fillStyle='rgb('+a.join(',')+')';g.fillRect(0,0,w,h);put(1);c.globalCompositeOperation='multiply';c.drawImage(LM,0,0,w*LQ,h*LQ)}
-g.fillStyle='#000';g.fillRect(0,0,w,h);put(1);c.globalCompositeOperation='lighter';c.globalAlpha=C.b=='snow'?.05:dark?.17:.26;c.drawImage(LM,0,0,w*LQ,h*LQ);c.restore()}
+if(a){if(LA.width!==w||LA.height!==h){LA.width=w;LA.height=h}const q=LAC;q.globalCompositeOperation='source-over';q.fillStyle='rgb('+a.join(',')+')';q.fillRect(0,0,w,h);if(n){q.globalCompositeOperation='lighter';q.drawImage(LM,0,0)}
+c.globalCompositeOperation='multiply';c.drawImage(LA,0,0,w*LQ,h*LQ)}
+if(n){c.globalCompositeOperation='lighter';c.globalAlpha=C.b=='snow'?.05:dark?.17:.26;c.drawImage(LM,0,0,w*LQ,h*LQ)}c.restore()}
 /* ground shadow stretched away from the strongest nearby light */
 function shadowL(x,y,X,Y,rx,ry,al){if(ST.light){let b=null,bv=.12;for(const l of LL){const dx=x-l.x,dy=y-l.y;if(l.r<100||Math.abs(dx)>l.r||Math.abs(dy)>l.r)continue;const d=Math.hypot(dx,dy);if(d<14||d>l.r)continue;const v=l.a*(1-d/l.r);if(v>bv){bv=v;b=l}}
 if(b){const an=Math.atan2(y-b.y,x-b.x),len=rx*(1.1+Math.min(1,bv)*1.1);c.fillStyle=`rgba(0,0,0,${al})`;c.beginPath();c.ellipse(X+Math.cos(an)*len*.75,Y+Math.sin(an)*len*.6,len,ry*1.15,an,0,PI2);c.fill();return}}
@@ -993,8 +1008,8 @@ addEventListener('resize',resize);
 
 /* ---------- main loop ---------- */
 let acc=0,last=performance.now();
-function loop(now){const dt=Math.min(100,now-last);last=now;
-try{if(state=='title'||!S)drawTitle();else{if(state=='play'){acc+=dt;let n=0;while(acc>=16.667&&n<5){step();acc-=16.667;n++}if(n>=5)acc=0}else acc=0;drawWorld();drawHUD()}}catch(err){console.error(err)}
+function loop(now){let dt=Math.min(100,now-last);last=now;if(Math.abs(dt-16.667)<2.5)dt=16.667;else if(Math.abs(dt-33.333)<2.5)dt=33.334;
+try{if(state=='title'||!S)drawTitle();else{let n=1;if(state=='play'){n=0;acc+=dt;while(acc>=16.666&&n<5){step();acc=Math.max(0,acc-16.667);n++}if(n>=5)acc=0}else acc=0;if(n){drawWorld();drawHUD()}}}catch(err){console.error(err)}
 requestAnimationFrame(loop)}
 resize();newDemo();toTitle();
 if(document.fonts)document.fonts.load('20px "Black Han Sans"').catch(()=>{});
