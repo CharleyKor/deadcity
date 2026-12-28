@@ -400,17 +400,17 @@ else if(r()<.5){g.fillStyle='rgba(255,255,255,.1)';g.fillRect(x+4,y+4,2,2);g.fil
 /* detailed hero and basic zombie (trial): 4 walk frames, drawn facing right */
 const NART=(()=>{
 const hp={H:'#43240f',h:'#6b3f20',I:'#99652f',s:'#f2cba3',S:'#cf9c74',t:'#a06a4a',e:'#17131a',m:'#8a4a3a',J:'#a3c65e',j:'#769a3c',k:'#50702b',K:'#34491d',b:'#3b291d',y:'#c9a24a',P:'#5d7494',p:'#40526e',q:'#2a364c',O:'#54402f',o:'#2b201a',g:'#a2abb3',G:'#454b54'},
-ht=["....hhhhhhh.....","...hIIIhhhhh....","..hhIIhhhhhhh...","..hhhhhhhhhhh...","..Hhhhhsshhss...","..HHhssessess...","..HHtssessess...","...HSsssssssS...","....SSsssmsS....","......tSSSt.....","...JJjbjjjjk....","..JJjjbbjjjkk...","..JJjjjbbjkgggg.","..JjjjjjbssGgg..","..kJjjjjssssG...","...kkjjjkkk.....","....bbbbybb....."],
-hs=["....PppqPppq....","....Ppq.Ppq.....","....Ppq.Ppq.....","....Ppq.Ppq.....","....OOo.OOo.....","....OOOoOOOo...."],
-hw=[["....PppPppq.....","...qqpq.Ppp.....","..qqq....Ppp....",".oqq......PpO...",".oo.......OOOo..",".o.........OOo.."],["....PppPpq......",".....PppPq......",".....Pppqq......","....qPppq.......","...ooOOo........",".....OOOo......."],["....PppPqq......","...Ppp..qqq.....","..Ppp....qqq....",".OPp......qqo...",".OO.......oooo..",".O.........ooo.."],["....PppPqq......",".....PPppq......",".....Pppqq......","....Ppqqq.......","...OOooo........","......oooo......"]],
+ht=["...hhhhhh.....","..hIIhhhhh....",".hhIhhhhhhh...",".Hhhhsshhss...",".HHssesses....",".HHtsesses....","..HSsssssS....","....SSmsS.....","..JJjbjjjk....",".JJjjbbjjkk...",".JjjjjbbkgggG.",".JjjjjjssGg...","..kkjjkssG....","...bbbybb....."],
+hs=["...PpqPpq.....","...Pp..Pp.....","...Pp..Pp.....","...OOo.OOo...."],
+hw=[["...qpPPpq.....","..qqq..PPp....",".oqq....PpO...",".oo......OOo.."],["...PpPpq......","....PppPq.....","...qPppq......","..ooOOOo......"],["...PPpqqq.....","..PPp..qqq....",".OPp....qqo...",".OO......ooo.."],["...PpPqq......","....PPppq.....","...Ppqqq......","..OOoooo......"]],
 zp={z:'#86ab5e',Z:'#b2d080',D:'#587f40',d:'#365229',r:'#ff4a3d',m:'#3a1216',w:'#dcd9bc',H:'#232a1c',h:'#3d4a2c',x:'#7d2024',X:'#b8413a',Y:'#e2d7be',f:'#2c241e',F:'#4a3d32',c:'#5b5470',q:'#4a4036'},
-hd=[[".....hhhhhh.....","....HhhhhhhhZ...","...HHhhhzZZzz...","...HHhzzzzzzzz..","...HDzzddzzddz..","...HDzzdrzzdrz..","...DDxzzzzDzzD..","....DxzzmmmmmD..","....DDzzmwmwD...","......DDDDDD...."],[".....zZZZzz.....","....zZZzzzzzz...","...DzZzxXxzzzz..","...DzzzxYXzzzz..","...DDzzddzzddz..","...DDzzdrzzdrz..","...DDzzzzzDzzD..","....DDzzmmmmmD..","....DDzxmwmwD...","......DxDDDD...."],["....hhhhhhh.....","...hhFhhhhhh....","..HhFhhhhhhhZ...","..HHhhhhzhzzzz..","..HHhDzddzzddz..","..HHhDzdrzzdrz..","..HHHDzzzzDzzD..","..HHHDzzmmmmmD..","..HHHDDzmwmwD...","..H.HhDDDDDD...."]],
-zt=["...11cccDDc.....","..11ccccc2DDDDd.","..1cccc11czzzZZz","..1cXcccc2DzzDz.","..2cxXcc22......","...2cxc22.......","...2c2cc2......."],
-zs=["...qqq3qq3......","...qq3.qq3......","...qq3.qz3......","...zD3.qq3......","...FFf.FFff....."],
-zw=[["...33qqq3.......","..333.qqq.......","..33...qq3......",".f3....zD3......",".ff....FFff....."],["...3qqq3........","...33qq3........","...3.qq3........","..f3.zD3........","..ff.FFff......."],["...qqq333.......","..qqq..333......","..qq3...33......",".zD.....33......",".FFf....ffff...."],["...qqq33........","...qqq33........","...qq333........","..zD.333........","..FF.ffff......."]];
-/* zombie arms sway: on two of the frames everything right of column 10 in the arm rows sits one row higher */
-const sway=a=>{a=a.slice();for(let i=9;i<14;i++){const u=a[i+1];a[i]=a[i].slice(0,10)+(i==9?a[i].slice(10,13)+u.slice(13):u.slice(10))}return a};
-const pad=a=>a.map(r=>'...'+r);
+hd=[["....hhhhh.....","...HhhhhhZ....","..HHhzZZzzz...","..HDzddzzdd...","..HDzdrzzdr...","..DxzzzDzzD...","...DxzmmmmD...","....DDmwmw...."],["....zZZzz.....","...zZZzzzz....","..DzzxXxzzz...","..DDzddxzdd...","..DDzdrzzdr...","..DxzzzDzzD...","...DxzmmmmD...","....DDmwmw...."],["...hhhhhh.....","..hFFhhhhh....",".HhFhhhhzzz...",".HHhDddzzdd...",".HHhDdrzzdr...",".HHhDzzDzzD...",".HHHDxmmmmD...",".H.HDDmwmw...."]],
+zt=["..1cccDc......",".11cccc2DDDd..",".1cccc1czzzZZ.",".1cXccc2DzDz..",".2cxXc22......","..2cxc2......."],
+zs=["..qq3qq3......","..qq3.qq3.....","..zD3.qz3.....","..FFf.FFff...."],
+zw=[["..33qqq3......",".333..qq3.....","f33...zD3.....","ff....FFff...."],["..3qqq3.......","..33qq3.......","..f3zD3.......",".ff.FFff......"],["..qqq333......",".qqq..33......","zD3...333.....","FFf....fff...."],["..qqq33.......","..qq333.......","..zD333.......",".FFfffff......"]];
+/* zombie arms sway: on two of the frames everything right of column 9 in the arm rows sits one row higher */
+const sway=a=>{a=a.slice();for(let i=8;i<12;i++)a[i]=a[i].slice(0,9)+a[i+1].slice(9);return a};
+const pad=a=>a.map(r=>'....'+r);
 const O={hero:{pal:hp,f:[ht.concat(hs),...hw.map(l=>ht.concat(l))]}};
 hd.forEach((h,i)=>{const p=i==2?Object.assign({},zp,{h:'#6a4426',H:'#3d2615',F:'#8f6236'}):zp,b=h.concat(zt);O['zom'+(i||'')]={pal:p,z:1,f:[pad(b.concat(zs)),...zw.map((l,n)=>pad((n%2?sway(b):b).concat(l)))]}});
 return O})();
